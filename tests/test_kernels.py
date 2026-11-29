@@ -6,9 +6,9 @@ import numpy as np
 
 from reshuffle.graph import UndirectedGraph
 from reshuffle.privacy import PrivacyBudget
-from reshuffle.profile import build_graph_profile, build_grouped_graph_profile
+from reshuffle.profile import build_graph_profile
 from reshuffle.synthetic import FAMILIES, SyntheticSpec, generate_formal_synthetic
-from reshuffle.kernels import ccs25_variance_components, run_ccs25_pf_aggregate, run_ours_aggregate
+from reshuffle.kernels import run_ours_aggregate
 
 def single_triangle(n: int = 5) -> UndirectedGraph:
     if n < 3:
@@ -76,82 +76,6 @@ def test_formal_ours_monte_carlo_matches_mean_and_variance() -> None:
         tau=1.0,
         seed=5000,
     ).theorem_variance
-    assert abs(values.mean() - 1.0) <= 6.0 * math.sqrt(theory / len(values))
-    relative_variance_error = abs(values.var(ddof=1) / theory - 1.0)
-    assert relative_variance_error <= 6.0 * math.sqrt(2.0 / (len(values) - 1))
-
-
-def test_ccs25_aggregate_kernel_matches_its_exact_moments() -> None:
-    graph = single_triangle(6)
-    profile = build_graph_profile(graph)
-    components, _privacy = ccs25_variance_components(
-        profile,
-        epsilon_total=2.0,
-        delta_total=1e-6,
-        public_degree=2,
-        q=1.0,
-    )
-    values = np.asarray(
-        [
-            run_ccs25_pf_aggregate(
-                profile,
-                epsilon_total=2.0,
-                delta_total=1e-6,
-                public_degree=2,
-                q=1.0,
-                seed=seed,
-            ).estimate
-            for seed in range(1200)
-        ]
-    )
-    theory = components["total"]
-    assert abs(values.mean() - 1.0) <= 6.0 * math.sqrt(theory / len(values))
-    relative_variance_error = abs(values.var(ddof=1) / theory - 1.0)
-    assert relative_variance_error <= 6.0 * math.sqrt(2.0 / (len(values) - 1))
-
-
-def test_grouped_profile_partitions_pair_universe() -> None:
-    graph = generate_formal_synthetic(
-        SyntheticSpec("clustered_bounded", 30, 0.40, 23)
-    )
-    grouped = build_grouped_graph_profile(graph)
-    grouped.validate()
-    assert grouped.graph == build_graph_profile(graph)
-    assert sum(
-        item.count
-        for classes in grouped.group_pair_classes
-        for item in classes
-    ) == math.comb(graph.n, 2)
-
-
-def test_ccs25_grouped_aggregate_matches_exact_moments() -> None:
-    graph = single_triangle(6)
-    grouped = build_grouped_graph_profile(graph)
-    components, _privacy = ccs25_variance_components(
-        grouped.graph,
-        epsilon_total=2.0,
-        delta_total=1e-6,
-        public_degree=2,
-        q=1.0,
-        groups_m=1,
-        grouped_profile=grouped,
-    )
-    values = np.asarray(
-        [
-            run_ccs25_pf_aggregate(
-                grouped.graph,
-                epsilon_total=2.0,
-                delta_total=1e-6,
-                public_degree=2,
-                q=1.0,
-                groups_m=1,
-                grouped_profile=grouped,
-                seed=seed,
-            ).estimate
-            for seed in range(2400)
-        ]
-    )
-    theory = components["total"]
     assert abs(values.mean() - 1.0) <= 6.0 * math.sqrt(theory / len(values))
     relative_variance_error = abs(values.var(ddof=1) / theory - 1.0)
     assert relative_variance_error <= 6.0 * math.sqrt(2.0 / (len(values) - 1))

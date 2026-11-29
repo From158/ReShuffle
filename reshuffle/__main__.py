@@ -1,4 +1,4 @@
-"""Run the paper's triangle-counting estimators on one graph."""
+"""Run the ReShuffle triangle-counting experiments on one graph."""
 
 import argparse
 import gzip
@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import fmean
 
 from .graph import UndirectedGraph
-from .kernels import run_ccs25_pf_aggregate, run_ours_aggregate
+from .kernels import run_ours_aggregate
 from .privacy import PrivacyBudget
 from .profile import build_graph_profile
 from .synthetic import FAMILIES, SyntheticSpec, generate_formal_synthetic, stable_seed
@@ -43,7 +43,7 @@ def load_edge_list(path: Path, n: int | None) -> UndirectedGraph:
     )
 
 
-def run_comparison(args: argparse.Namespace) -> dict:
+def run_experiment(args: argparse.Namespace) -> dict:
     if args.edges is None:
         spec = SyntheticSpec(args.family, args.n, args.alpha, args.seed)
         graph = generate_formal_synthetic(spec)
@@ -62,26 +62,20 @@ def run_comparison(args: argparse.Namespace) -> dict:
     delta = 1 / graph.n**2
     budget = PrivacyBudget(args.epsilon, delta, *args.split)
     results = {}
-    settings = [("ReShuffle-F", 1.0), ("GenShuffle-R", None)]
+    settings = [("ReShuffle-F", 1.0)]
     if args.rho < 1:
-        settings.insert(1, ("ReShuffle-S", args.rho))
+        settings.append(("ReShuffle-S", args.rho))
     seeds = [stable_seed(args.seed, "trial", i) for i in range(args.trials)]
 
     for name, rho in settings:
+        method = "T-MR1c" if rho == 1 else "T-MR2a"
         estimates = []
         for seed in seeds:
-            if rho is None:
-                result = run_ccs25_pf_aggregate(
-                    profile, epsilon_total=args.epsilon, delta_total=delta,
-                    public_degree=degree_cap, q=1.0, seed=seed,
-                )
-            else:
-                # The paper's full and sampled feedback settings both use tau=1.
-                method = "T-MR1c" if rho == 1 else "T-MR2a"
-                result = run_ours_aggregate(
-                    profile, budget, method=method, public_degree=degree_cap,
-                    rho=rho, tau=1.0, seed=seed,
-                )
+            # The paper's full and sampled feedback settings both use tau=1.
+            result = run_ours_aggregate(
+                profile, budget, method=method, public_degree=degree_cap,
+                rho=rho, tau=1.0, seed=seed,
+            )
             estimates.append(result.estimate)
         errors = [estimate - profile.triangle_count for estimate in estimates]
         results[name] = {
@@ -116,7 +110,7 @@ def main() -> None:
     if args.vertices is not None and args.edges is None:
         parser.error("--vertices requires --edges")
     try:
-        result = run_comparison(args)
+        result = run_experiment(args)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, allow_nan=False))

@@ -2,7 +2,7 @@
 
 Core experiment code for **ReShuffle: Reusable Edge Feedback for Triangle Counting under Shuffle Differential Privacy**.
 
-The package uses the analyzer-level simulation kernels from the study. It includes full-feedback ReShuffle (ReShuffle-F), sampled-feedback ReShuffle (ReShuffle-S), and the study's GenShuffle comparison (GenShuffle-R, with `q=1` and `m=n`). The simulation takes a complete graph and uses seeded randomness for repeatable Monte Carlo trials.
+The package uses the analyzer-level simulation kernels from the study. It includes full-feedback ReShuffle (ReShuffle-F) and sampled-feedback ReShuffle (ReShuffle-S). The simulation takes a complete graph and uses seeded randomness for repeatable Monte Carlo trials.
 
 ## Run an experiment
 
@@ -36,9 +36,7 @@ python -m reshuffle --edges ./data/ca-GrQc.txt.gz --rho 1 --epsilon 2 --trials 3
 - `reshuffle/privacy.py` and `noise.py` define budget allocation and the noise laws.
 - `tests/` checks graph statistics, noise moments, and estimator behavior.
 
-The release covers the core simulators and representative experiments. Recreating every paper table and figure requires the original batch runs, WedgeShuffle artifacts, and analysis pipeline.
-
-The GenShuffle comparison implements the estimator described by Juanru Fang and Ke Yi, *Counting Subgraphs under Shuffle Differential Privacy*, ACM CCS 2025, [doi:10.1145/3719027.3765047](https://doi.org/10.1145/3719027.3765047).
+The release covers the core ReShuffle simulators and representative runs.
 
 ```sh
 python -m pip install -r requirements-dev.txt
